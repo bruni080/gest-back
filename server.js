@@ -1,13 +1,27 @@
- const express = require('express');
+require('dotenv').config()
+const express = require('express');
 const { Sequelize, DataTypes } = require('sequelize');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const adminKey = process.env.ADMIN_KEY; 
+const rateLimit = require('express-rate-limit');
 
 const app = express();
 const port = process.env.PORT || 3000; // Use PORT do Elastic Beanstalk
 const secretKey = 'your-very-secure-secret-key'; // Substitua por uma chave segura
+
+// No topo, adicione
+
+// Middleware global ou por rota (aplique no /register)
+const registerLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutos
+    max: 5, // Máximo 5 requisições por IP nesse tempo
+    message: { error: 'Muitas tentativas de cadastro. Tente novamente mais tarde.' }
+});
+
+
 
 // Middleware
 app.use(helmet());
@@ -27,15 +41,11 @@ sequelize.authenticate()
     .catch(err => console.error('Error connecting to MySQL:', err));
 
 // Restaurant model
+// Restaurant model (já existente, sem alterações)
 const Restaurant = sequelize.define('Restaurant', {
     name: {
         type: DataTypes.STRING,
         allowNull: false
-    },
-    email: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        unique: true
     },
     password: {
         type: DataTypes.STRING,
@@ -54,7 +64,7 @@ const Restaurant = sequelize.define('Restaurant', {
     timestamps: false
 });
 
-// Product model
+// Product model (adicionando restaurantId)
 const Product = sequelize.define('Product', {
     uid: {
         type: DataTypes.INTEGER,
@@ -112,16 +122,40 @@ const Product = sequelize.define('Product', {
     created_at: {
         type: DataTypes.STRING(19),
         allowNull: false
+    },
+    restaurantId: { // Nova chave estrangeira
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+            model: Restaurant,
+            key: 'id'
+        }
     }
 }, {
     tableName: 'products',
     timestamps: false
 });
 
+// Definir relação um-para-muitos
+Restaurant.hasMany(Product, { foreignKey: 'restaurantId' });
+Product.belongsTo(Restaurant, { foreignKey: 'restaurantId' });
+
+
 // Sync models with database
 sequelize.sync({ force: false }).then(() => {
     console.log('Tables synchronized');
 });
+
+
+// Middleware para checar admin
+const checkAdmin = (req, res, next) => {
+    const providedKey = req.headers['x-admin-key']; // Header customizado
+    if (!providedKey || providedKey !== adminKey) {
+        return res.status(403).json({ error: 'unauthorized access.' });
+    }
+    next();
+};
+
 
 // Authentication middleware
 const authenticateMiddleware = async (req, res, next) => {
@@ -140,21 +174,22 @@ const authenticateMiddleware = async (req, res, next) => {
 };
 
 // Route: Register restaurant
-app.post('/register', async (req, res) => {
-    const { name, email, password } = req.body;
+app.post('/register',checkAdmin,registerLimiter, async (req, res) => {
+    const { name, password } = req.body;
 
-    if (!name || !email || !password) {
-        return res.status(400).json({ error: 'Name, email, and password are required' });
+    if (!name || !password) {
+        return res.status(400).json({ error: 'Name, and password are required' });
     }
+    
 
     try {
-        const existingRestaurant = await Restaurant.findOne({ where: { email } });
+        const existingRestaurant = await Restaurant.findOne({ where: { name } });
         if (existingRestaurant) {
-            return res.status(400).json({ error: 'Email already registered' });
+            return res.status(400).json({ error: 'name already registered' });
         }
 
         const passwordHash = bcrypt.hashSync(password, 10);
-        const restaurant = await Restaurant.create({ name, email, password: passwordHash });
+        const restaurant = await Restaurant.create({ name, password: passwordHash });
 
         res.status(201).json({ message: 'Restaurant registered successfully' });
     } catch (err) {
@@ -164,10 +199,10 @@ app.post('/register', async (req, res) => {
 
 // Route: Restaurant login
 app.post('/login', async (req, res) => {
-    const { email, password } = req.body;
+    const { name, password } = req.body;
 
     try {
-        const restaurant = await Restaurant.findOne({ where: { email } });
+        const restaurant = await Restaurant.findOne({ where: { name } });
         if (!restaurant || !bcrypt.compareSync(password, restaurant.password)) {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
@@ -185,8 +220,22 @@ app.post('/login', async (req, res) => {
 // Route: List restaurants
 app.get('/restaurants', authenticateMiddleware, async (req, res) => {
     try {
+        const restaurant = await Restaurant.findByPk(req.restaurant.id, {
+            attributes: ['id', 'name', 'online', 'paid']
+        });
+        if (!restaurant) {
+            return res.status(404).json({ error: 'Restaurant not found' });
+        }
+        res.json(restaurant);
+    } catch (err) {
+        res.status(500).json({ error: 'Error fetching restaurant' });
+    }
+});
+
+app.get('/admin/restaurants', checkAdmin, async (req, res) => {
+    try {
         const restaurants = await Restaurant.findAll({
-            attributes: ['id', 'name', 'email', 'online', 'paid']
+            attributes: ['id', 'name', 'online', 'paid']
         });
         res.json(restaurants);
     } catch (err) {
@@ -217,7 +266,8 @@ app.post('/products', authenticateMiddleware, async (req, res) => {
             barcode,
             cost,
             unit_of_measure,
-            created_at
+            created_at,
+            restaurantId: req.restaurant.id // Correção aqui
         });
         res.status(201).json({ message: 'Product registered successfully', product });
     } catch (err) {
@@ -226,9 +276,11 @@ app.post('/products', authenticateMiddleware, async (req, res) => {
 });
 
 // Route: List products
+// Route: List products
 app.get('/products', authenticateMiddleware, async (req, res) => {
     try {
         const products = await Product.findAll({
+            where: { restaurantId: req.restaurant.id }, // Filtra por restaurante
             attributes: ['uid', 'name', 'sku_code', 'sector', 'price', 'promotional_price', 'quantity', 'brand', 'supplier_id', 'status', 'barcode', 'cost', 'unit_of_measure', 'created_at']
         });
         res.json(products);

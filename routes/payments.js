@@ -2,7 +2,7 @@
 const express = require('express');
 const Restaurant = require('../models/restaurants');
 
-const router = express();
+const router = express.Router();
 
 router.post('/webhook', async (req, res) => {
     const { paymentId, status, restaurantId } = req.body;

@@ -5,10 +5,10 @@ const jwt = require('jsonwebtoken');
 const Restaurant = require('../models/restaurants');
 const authenticateMiddleware = require('../middleware/auth');
 
-const router = express.Router();
+const router = express.Router()
 const secretKey = process.env.SECRET_KEY || 'your-very-secure-secret-key';
 
-router.post('/register', async (req, res) => {
+router.post('/registerRestaurant', async (req, res) => {
     const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
@@ -49,7 +49,7 @@ router.post('/login', async (req, res) => {
     }
 });
 
-router.get('/restaurant', authenticateMiddleware, async (req, res) => {
+router.get('/restaurants', authenticateMiddleware, async (req, res) => {
     try {
         const restaurants = await Restaurant.findAll({
             attributes: ['id', 'name', 'email', 'online', 'paid']

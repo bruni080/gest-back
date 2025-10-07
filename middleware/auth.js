@@ -1,6 +1,6 @@
 // src/middleware/auth.js
 const jwt = require('jsonwebtoken');
-const Restaurant = require('../models/restaurant');
+const Restaurant = require('../models/restaurants');
 
 const secretKey = process.env.SECRET_KEY || 'your-very-secure-secret-key'; // Use .env
 

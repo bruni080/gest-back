@@ -7,8 +7,5 @@ const sequelize = new Sequelize(process.env.DB_NAME, process.env.DB_USER, proces
     logging: false
 });
 
-sequelize.authenticate()
-    .then(() => console.log('Connected to MySQL'))
-    .catch(err => console.error('Error connecting to MySQL:', err));
 
 module.exports = { sequelize, DataTypes };

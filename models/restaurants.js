@@ -28,4 +28,5 @@ const Restaurant = sequelize.define('Restaurant', {
     timestamps: false
 });
 
+
 module.exports = Restaurant;

@@ -1,11 +1,11 @@
 // src/routes/products.js
 const express = require('express');
-const Product = require('../models/Product');
+const Product = require('../models/products');
 const authenticateMiddleware = require('../middleware/auth');
 
-const router = express();
+const router = express.Router();
 
-router.post('/products', authenticateMiddleware, async (req, res) => {
+router.post('/registerProducts', authenticateMiddleware, async (req, res) => {
     const { name, sku_code, sector, price, promotional_price, quantity, brand, supplier_id, status, barcode, cost, unit_of_measure } = req.body;
 
     if (!name || !sku_code || !sector || !price || !quantity || !brand || status === undefined) {
