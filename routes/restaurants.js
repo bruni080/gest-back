@@ -1,14 +1,14 @@
-// src/routes/restaurants.js
-const express = require('express');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const Restaurant = require('../models/restaurants');
-const authenticateMiddleware = require('../middleware/auth');
+import express from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import Restaurant from '../models/restaurants.js';
+import authenticateMiddleware from '../middleware/auth.js';
+import { checkAdmin } from '../middleware/checkAdmin.js';
 
-const router = express.Router()
+const router = express.Router();
 const secretKey = process.env.SECRET_KEY || 'your-very-secure-secret-key';
 
-router.post('/registerRestaurant', async (req, res) => {
+router.post('/registerRestaurant', checkAdmin, async (req, res) => {
     const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
@@ -72,4 +72,4 @@ router.put('/online', authenticateMiddleware, async (req, res) => {
     }
 });
 
-module.exports = router;
+export default router;

@@ -1,7 +1,6 @@
-// src/routes/products.js
-const express = require('express');
-const Product = require('../models/products');
-const authenticateMiddleware = require('../middleware/auth');
+import express from 'express';
+import Product from '../models/products.js';
+import authenticateMiddleware from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -27,7 +26,8 @@ router.post('/registerProducts', authenticateMiddleware, async (req, res) => {
             barcode,
             cost,
             unit_of_measure,
-            created_at
+            created_at,
+            restaurantId: req.restaurant.id // Associar ao restaurante autenticado
         });
         res.status(201).json({ message: 'Product registered successfully', product });
     } catch (err) {
@@ -38,6 +38,7 @@ router.post('/registerProducts', authenticateMiddleware, async (req, res) => {
 router.get('/products', authenticateMiddleware, async (req, res) => {
     try {
         const products = await Product.findAll({
+            where: { restaurantId: req.restaurant.id }, // Filtra por restaurante
             attributes: ['uid', 'name', 'sku_code', 'sector', 'price', 'promotional_price', 'quantity', 'brand', 'supplier_id', 'status', 'barcode', 'cost', 'unit_of_measure', 'created_at']
         });
         res.json(products);
@@ -46,4 +47,4 @@ router.get('/products', authenticateMiddleware, async (req, res) => {
     }
 });
 
-module.exports = router;
+export default router;
