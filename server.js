@@ -28,13 +28,13 @@ Restaurant.hasMany(Product, { foreignKey: 'restaurantId' });
 Product.belongsTo(Restaurant, { foreignKey: 'restaurantId' });
 
 // Sincronizar modelos com o banco
-sequelize.sync({ force: false }).then(() => {
+sequelize.sync({ force: true }).then(() => {
     console.log('Tables synchronized');
 });
 
 // Registrar rotas
-app.use('/api/restaurants', restaurantRoutes);
-app.use('/api/products', productRoutes);
+app.use( restaurantRoutes);
+app.use( productRoutes);
 
 // Route: Health check
 app.get('/health', (req, res) => {
