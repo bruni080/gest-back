@@ -1,5 +1,5 @@
-import jwt from 'jsonwebtoken';
-import Restaurant from '../models/restaurants.js';
+const jwt = require('jsonwebtoken');
+const Restaurant = require('../models/restaurants.js');
 
 const secretKey = process.env.SECRET_KEY || 'your-very-secure-secret-key';
 
@@ -18,4 +18,4 @@ const authenticateMiddleware = async (req, res, next) => {
     }
 };
 
-export default authenticateMiddleware;
+module.exports = authenticateMiddleware;

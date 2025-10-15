@@ -1,31 +1,75 @@
-import { Sequelize, DataTypes } from 'sequelize';
-import sequelize from '../config/database.js';
+const { Sequelize, DataTypes } = require('sequelize');
+const sequelize = require('../config/database.js');
+const Restaurant = require('./restaurants.js');
 
-const Restaurant = sequelize.define('Restaurant', {
+const Product = sequelize.define('Product', {
     name: {
         type: DataTypes.STRING,
         allowNull: false
     },
-    email: {
+    sku_code: {
         type: DataTypes.STRING,
         allowNull: false,
         unique: true
     },
-    password: {
+    sector: {
         type: DataTypes.STRING,
+        allowNull: true
+    },
+    price: {
+        type: DataTypes.DECIMAL(10, 2),
         allowNull: false
     },
-    online: {
-        type: DataTypes.BOOLEAN,
-        defaultValue: false
+    promotional_price: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: true
     },
-    paid: {
-        type: DataTypes.BOOLEAN,
-        defaultValue: false
+    quantity: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0
+    },
+    brand: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
+    supplier_id: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    status: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
+    barcode: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        unique: true
+    },
+    cost: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: true
+    },
+    unit_of_measure: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
+    created_at: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+    },
+    restaurantId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+            model: Restaurant,
+            key: 'id'
+        }
     }
 }, {
-    tableName: 'Restaurants',
+    tableName: 'products',
     timestamps: false
 });
 
-export default Restaurant;
+module.exports = Product;

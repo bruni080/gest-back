@@ -1,5 +1,5 @@
-import { Sequelize, DataTypes } from 'sequelize';
-import sequelize from '../config/database.js';
+const { Sequelize, DataTypes } = require('sequelize');
+const sequelize = require('../config/database.js');
 
 const Restaurant = sequelize.define('Restaurant', {
     name: {
@@ -10,10 +10,11 @@ const Restaurant = sequelize.define('Restaurant', {
     password: {
         type: DataTypes.STRING,
         allowNull: false
-    }
+    },
+    
 }, {
     tableName: 'Restaurants',
     timestamps: false
 });
 
-export default Restaurant;
+module.exports = Restaurant;
