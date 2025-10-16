@@ -10,7 +10,7 @@ const Joi = require('joi');
 
 const router = express.Router();
 const adminKey = process.env.ADMIN_KEY;
-const secretKey  = "my-key-secret"
+const secretKey = adminKey
 
 
 router.post('/registerRestaurant', checkAdmin, async (req, res) => {

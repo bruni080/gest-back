@@ -1,7 +1,8 @@
+require('dotenv').config
 const jwt = require('jsonwebtoken');
 const Restaurant = require('../models/restaurants.js');
 
-const secretKey = process.env.SECRET_KEY || 'your-very-secure-secret-key';
+const secretKey =  process.env.ADMIN_KEY;
 
 const authenticateMiddleware = async (req, res, next) => {
     const token = req.headers.authorization?.split(' ')[1];
@@ -14,7 +15,10 @@ const authenticateMiddleware = async (req, res, next) => {
         req.restaurant = restaurant;
         next();
     } catch (err) {
-        res.status(401).json({ error: 'Invalid token' });
+        res.status(401).json({ error: 'Invalid token',
+            message: err.message || 'Unknown error',
+            stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+         });
     }
 };
 
